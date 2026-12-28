@@ -1,18 +1,42 @@
-﻿<Page
+<Page
     x:Class="WPReloaded.MainPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
-    d:DesignWidth="360"
-    d:DesignHeight="640">
+    d:DesignWidth="411"
+    d:DesignHeight="731">
 
     <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
-        <TextBlock
-            Text="Hello, World3!"
-            Style="{ThemeResource HeaderTextBlockStyle}"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center" />
+        <WebView
+            x:Name="Browser"
+            NavigationStarting="OnNavigationStarting"
+            DOMContentLoaded="OnDomContentLoaded"
+            NavigationCompleted="OnNavigationCompleted"
+            NewWindowRequested="OnNewWindowRequested"
+            UnsupportedUriSchemeIdentified="OnUnsupportedUriSchemeIdentified"
+            ContainsFullScreenElementChanged="OnFullScreenChanged" />
+
+        <!-- Hides the web view until it has a page worth showing. -->
+        <Grid x:Name="Cover" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+            <ProgressRing x:Name="Ring" Width="48" Height="48" IsActive="True" />
+        </Grid>
+
+        <StackPanel
+            x:Name="Problem"
+            Visibility="Collapsed"
+            VerticalAlignment="Bottom"
+            Padding="16"
+            Background="{ThemeResource SystemControlBackgroundChromeMediumBrush}">
+            <TextBlock x:Name="ProblemText" TextWrapping="Wrap" />
+            <TextBlock
+                x:Name="ProblemDetails"
+                Style="{ThemeResource CaptionTextBlockStyle}"
+                Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}"
+                IsTextSelectionEnabled="True"
+                Margin="0,8,0,0" />
+            <Button Content="Try again" Click="OnTryAgain" Margin="0,16,0,0" />
+        </StackPanel>
     </Grid>
 </Page>

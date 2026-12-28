@@ -1,0 +1,8 @@
+/* Additions to YouTube's look for the phone's web engine. */
+
+/* The engine adds its own clear button to text boxes. YouTube's search box already has one. */
+::-ms-clear, ::-ms-reveal { display: none; }
+
+/* YouTube's scripts do the swiping between Shorts and the dragging of the time bar themselves. If the engine took the
+   same movement for scrolling, they wouldn't get it. */
+html[page-shorts], body.page-shorts, yt-progress-bar { touch-action: none; }
