@@ -34,6 +34,9 @@ namespace WPReloaded
             " page.write(html);" +
             " page.close(); };";
 
+        // Goes between the app's scripts and the page's own. An error that has been noted by then is the app's.
+        private const string EndOfFixes = "<script>window.wprFailed = window.wprErrors ? wprErrors() : 'app.js';</script>";
+
         // Whole names only. The app has no address bar to tell a visitor that a site just looks like one of these.
         private static readonly Regex OwnSites = new Regex(@"^((.+\.)?(youtube|google)\.com|youtu\.be|accounts\.google\.(com?\.)?[a-z]{2})$");
 
@@ -41,12 +44,13 @@ namespace WPReloaded
         private readonly string _fixes;
 
         /// <param name="filter">Sends the requests. In the app it shares its cookies with the web view.</param>
-        /// <param name="script">The app's fixes, run before the page's own scripts.</param>
+        /// <param name="scripts">The app's own scripts, run in this order before the page's.</param>
         /// <param name="style">The app's additions to the page's look.</param>
-        public YouTubePages(IHttpFilter filter, string script, string style)
+        public YouTubePages(IHttpFilter filter, string[] scripts, string style)
         {
             _client = new HttpClient(filter);
-            _fixes = "<script>" + script.Replace("%BROWSER%", BrowserName) + "</script><style>" + style + "</style>";
+            // Every script gets an element of its own, because an error ends the whole element it happens in.
+            _fixes = string.Concat(scripts.Select(s => "<script>" + s + "</script>")) + EndOfFixes + "<style>" + style + "</style>";
         }
 
         /// <summary>True for the small page YouTube shows to browsers it doesn't support.</summary>

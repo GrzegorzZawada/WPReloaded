@@ -32,7 +32,8 @@ namespace WPReloaded
 
             if (rootFrame.Content == null)
             {
-                rootFrame.Navigate(typeof(MainPage), e.Arguments);
+                // Closing the app also ends the sound, but then nothing has gone wrong.
+                rootFrame.Navigate(typeof(MainPage), e.PreviousExecutionState == ApplicationExecutionState.ClosedByUser);
             }
 
             Window.Current.Activate();

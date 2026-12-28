@@ -1,6 +1,9 @@
 using System;
 using System.Threading.Tasks;
+using Windows.ApplicationModel;
+using Windows.Data.Json;
 using Windows.Graphics.Display;
+using Windows.Media;
 using Windows.Storage;
 using Windows.System;
 using Windows.System.Display;
@@ -23,7 +26,33 @@ namespace WPReloaded
         // How long YouTube's scripts may take to start before the app says that something is wrong.
         private static readonly TimeSpan Patience = TimeSpan.FromSeconds(45);
 
-        private readonly DispatcherTimer _check = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+        // How long the app stays awake without sound, so that the next video can start in the background.
+        private static readonly TimeSpan LongestGap = TimeSpan.FromSeconds(60);
+
+        // Sound that ends this soon after the app has left the screen, without anyone asking, ended because of that.
+        private static readonly TimeSpan Suspicious = TimeSpan.FromSeconds(10);
+
+        // How long the web engine may need to play again after Windows had suspended the app.
+        private static readonly TimeSpan Waking = TimeSpan.FromSeconds(10);
+
+        private static readonly TimeSpan Usually = TimeSpan.FromSeconds(1);
+        private static readonly TimeSpan Often = TimeSpan.FromMilliseconds(250);
+
+        // What the app was doing in the background. It outlives the app, in case Windows closes it there.
+        private const string RecordName = "background";
+        private static readonly TimeSpan BetweenRecords = TimeSpan.FromSeconds(15);
+
+        private readonly DispatcherTimer _check = new DispatcherTimer { Interval = Usually };
+        private bool _checking;
+        private readonly BackgroundPlayback _background = new BackgroundPlayback();
+        private bool _hasSound; // whether the page was playing something audible at the last check
+        private DateTime _lastSound;
+        private DateTime? _leftAt; // when the app left the screen, if it is off it now
+        private bool _justLeft; // whether the page hasn't been asked since
+        private DateTime _awakeAt; // until when the app helps the web engine to play again
+        private bool _soundWanted; // whether the page should be heard, or is about to go on
+        private string _whyStopped;
+        private DateTime _recordedAt; // when the record was written, if there is one
         private readonly DisplayRequest _screenRequest = new DisplayRequest();
         private bool _screenStaysOn;
 
@@ -31,20 +60,31 @@ namespace WPReloaded
         private bool _arrived; // whether the page being loaded has come
         private DateTime _shownAt;
         private Uri _retry; // what "Try again" opens
+        private bool _toldFailure; // whether the visitor knows that some of the app's scripts don't work
 
         public MainPage()
         {
             InitializeComponent();
             SystemNavigationManager.GetForCurrentView().BackRequested += OnBackRequested;
             _check.Tick += OnCheck;
+            _background.ButtonPressed += OnButtonPressed;
+            _background.Interrupted += OnInterrupted;
+            Application.Current.EnteredBackground += OnEnteredBackground;
+            Application.Current.LeavingBackground += OnLeavingBackground;
+            Application.Current.Suspending += OnSuspending;
+            Application.Current.Resuming += OnResuming;
         }
 
         protected override async void OnNavigatedTo(NavigationEventArgs e)
         {
-            var script = await ReadSiteFileAsync("phone.js") + "\n" + await ReadSiteFileAsync("styles.js");
-            _pages = new YouTubePages(new HttpBaseProtocolFilter { AllowUI = false }, script, await ReadSiteFileAsync("phone.css"));
+            // Read before anything is waited for, because the app arriving on the screen clears it.
+            var record = ApplicationData.Current.LocalSettings.Values[RecordName] as string;
+            if (record != null) _recordedAt = DateTime.Now;
+            var scripts = new[] { await ReadSiteFileAsync("app.js"), await ReadSiteFileAsync("phone.js"), await ReadSiteFileAsync("styles.js") };
+            _pages = new YouTubePages(new HttpBaseProtocolFilter { AllowUI = false }, scripts, await ReadSiteFileAsync("phone.css"));
             Open(YouTubePages.Home);
             _check.Start();
+            if (record != null && !(e.Parameter is bool && (bool)e.Parameter)) ShowStopped("Windows closed the app. " + record);
         }
 
         private static async Task<string> ReadSiteFileAsync(string name)
@@ -97,6 +137,11 @@ namespace WPReloaded
                 }
             }
             ShowPage();
+
+            var failed = await RunAsync("window.wprFailed || ''");
+            if (failed.Length == 0 || _toldFailure) return;
+            _toldFailure = true;
+            ShowNotice("Something in the app doesn't work on this phone.", failed);
         }
 
         /// <summary>Gets the page that the small one stands in for, and puts it in its place.</summary>
@@ -192,15 +237,190 @@ namespace WPReloaded
             }
         }
 
-        /// <summary>Keeps the screen on while a video plays, and notices when YouTube doesn't start.</summary>
         private async void OnCheck(object sender, object e)
         {
-            var state = await RunAsync("window.wprState ? wprState() : ''");
-            KeepScreenOn(state == "playing");
+            await CheckAsync();
+        }
+
+        /// <summary>Keeps the screen on while a video plays and the app awake while it can be heard, and notices when YouTube doesn't start.</summary>
+        private async Task CheckAsync()
+        {
+            if (_checking) return; // the page is slow to answer
+            _checking = true;
+            JsonObject now;
+            try
+            {
+                // A page on its way out may never answer.
+                var loud = _soundWanted && (_leftAt != null || DateTime.Now < _awakeAt);
+                var asking = RunAsync("window.wprNow ? wprNow(" + (loud ? "true" : "false") + ") : ''");
+                await Task.WhenAny(asking, Task.Delay(TimeSpan.FromSeconds(5)));
+                if (!asking.IsCompleted)
+                {
+                    // It is busy, which doesn't mean that it is silent.
+                    if (DateTime.Now - _lastSound > LongestGap) LetGo();
+                    return;
+                }
+                if (!JsonObject.TryParse(asking.Result, out now)) now = new JsonObject();
+            }
+            finally
+            {
+                _checking = false;
+            }
+
+            var state = now.GetNamedString("state", "");
+            KeepScreenOn(state == "playing" && _leftAt == null);
+            await KeepSoundAsync(now);
 
             if (Cover.Visibility == Visibility.Visible) return;
             if (state != "loading") Problem.Visibility = Visibility.Collapsed;
             else if (DateTime.Now - _shownAt > Patience) ShowProblem(NotStarting, await RunAsync("wprErrors()"), Browser.Source);
+        }
+
+        private async Task KeepSoundAsync(JsonObject now)
+        {
+            var waking = DateTime.Now < _awakeAt;
+            var pace = waking ? Often : Usually;
+            if (_check.Interval != pace) _check.Interval = pace;
+
+            var had = _hasSound;
+            var cut = now.GetNamedBoolean("cut", false);
+            var next = now.GetNamedBoolean("next", false);
+            _hasSound = now.GetNamedBoolean("sound", false);
+            if (_hasSound) _lastSound = DateTime.Now;
+            // What plays when the app leaves the screen is what the visitor wants, even if the engine pauses it right then.
+            if (_leftAt == null && !waking || _justLeft) _soundWanted = next || had && cut;
+            _justLeft = false;
+            if (_hasSound) _soundWanted = true;
+            else if (DateTime.Now - _lastSound > LongestGap) _soundWanted = false;
+
+            if (_hasSound) _whyStopped = null;
+            if (_hasSound) _background.Hold();
+            else if (!_soundWanted) _background.Release();
+            // A page that is changing has no title. The controls stay as they are until the next one is there.
+            var title = now.GetNamedString("title", "");
+            if (title.Length > 0 || _leftAt == null) _background.Show(title, now.GetNamedString("author", ""), now.GetNamedString("picture", ""), _hasSound);
+
+            if (waking && cut && _soundWanted) await RunAsync("wprGoOn()");
+            if (_leftAt == null) return;
+            if (!_hasSound) KeepRecord(null);
+            else if (DateTime.Now - _recordedAt > BetweenRecords) KeepRecord(Describe());
+            if (_hasSound || next || !_soundWanted) return;
+            if (waking || DateTime.Now - _leftAt < Suspicious) _whyStopped = (cut ? "The web engine" : "The page") + " paused the video. " + Describe();
+        }
+
+        private void LetGo()
+        {
+            _hasSound = _soundWanted = false;
+            _background.Release();
+        }
+
+        private async void OnEnteredBackground(object sender, EnteredBackgroundEventArgs e)
+        {
+            var deferral = e.GetDeferral();
+            _leftAt = DateTime.Now;
+            _whyStopped = null;
+            _justLeft = true;
+            // Windows can suspend the app as soon as this is over, and it doesn't wait for long.
+            await Task.WhenAny(CheckAgainAsync(), Task.Delay(TimeSpan.FromSeconds(3)));
+            deferral.Complete();
+        }
+
+        /// <summary>Doesn't rely on an answer that is still on its way, because a video may have started since the question.</summary>
+        private async Task CheckAgainAsync()
+        {
+            while (_checking) await Task.Delay(50);
+            await CheckAsync();
+        }
+
+        private void OnLeavingBackground(object sender, LeavingBackgroundEventArgs e)
+        {
+            _leftAt = null;
+            KeepRecord(null);
+            if (_whyStopped != null) ShowStopped(_whyStopped);
+            _whyStopped = null;
+        }
+
+        private void OnSuspending(object sender, SuspendingEventArgs e)
+        {
+            if (_hasSound) _whyStopped = "Windows suspended the app. " + Describe();
+        }
+
+        // Windows can suspend the app for just a moment when it leaves the screen, before it notices that it is playing.
+        // The web engine pauses the video then, and doesn't go on by itself.
+        private async void OnResuming(object sender, object e)
+        {
+            await Dispatcher.RunAsync(CoreDispatcherPriority.High, async () =>
+            {
+                _awakeAt = DateTime.Now + Waking;
+                await CheckAsync();
+            });
+        }
+
+        /// <summary>The facts that tell why Windows may have stopped the app.</summary>
+        private string Describe()
+        {
+            return string.Format("Left the screen at {0:T}, last seen playing at {1:T}, using {2} of {3} MB.",
+                _leftAt, _lastSound, MemoryManager.AppMemoryUsage >> 20, MemoryManager.AppMemoryUsageLimit >> 20);
+        }
+
+        private void KeepRecord(string text)
+        {
+            if (text == null && _recordedAt == DateTime.MinValue) return; // there is none
+            _recordedAt = text == null ? DateTime.MinValue : DateTime.Now;
+            ApplicationData.Current.LocalSettings.Values[RecordName] = text;
+        }
+
+        private void ShowStopped(string details)
+        {
+            ShowNotice("The sound stopped while the app was in the background.", details);
+        }
+
+        private void ShowNotice(string text, string details)
+        {
+            NoticeText.Text = text;
+            NoticeDetails.Text = details;
+            Notice.Visibility = Visibility.Visible;
+        }
+
+        private void OnCloseNotice(object sender, RoutedEventArgs e)
+        {
+            Notice.Visibility = Visibility.Collapsed;
+        }
+
+        /// <summary>Passes a button of the lock screen, the volume panel or a headset on to the page.</summary>
+        private async void OnButtonPressed(SystemMediaTransportControlsButton button)
+        {
+            await Dispatcher.RunAsync(CoreDispatcherPriority.Normal, async () =>
+            {
+                _soundWanted = button != SystemMediaTransportControlsButton.Pause;
+                if (_soundWanted)
+                {
+                    // Being awake comes first, or Windows may stop the app before the page has reacted.
+                    _lastSound = DateTime.Now;
+                    _awakeAt = DateTime.Now + Waking;
+                    _background.Hold();
+                }
+                await RunAsync("wprPress('" + button + "')");
+                await CheckAsync();
+            });
+        }
+
+        /// <summary>Leaves the sound to whatever Windows has silenced the app for.</summary>
+        private async void OnInterrupted()
+        {
+            await Dispatcher.RunAsync(CoreDispatcherPriority.Normal, async () =>
+            {
+                if (_leftAt != null && DateTime.Now < _awakeAt)
+                {
+                    // Not for anything else. The app has only just been woken up.
+                    _background.Hold();
+                    return;
+                }
+                _soundWanted = false;
+                _whyStopped = null;
+                await RunAsync("wprPress('Pause')");
+                await CheckAsync();
+            });
         }
 
         private void KeepScreenOn(bool on)

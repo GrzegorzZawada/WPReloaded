@@ -81,8 +81,12 @@ goto stop
 
 :failed
 echo.
-echo WPReloaded %VERSION% was not installed. Any error code above gives the reason.
-echo If another version is on the phone, uninstall it there, then run this again.
+echo WPReloaded %VERSION% was not installed. Any error above gives the reason.
+echo.
+echo If it mentions an "unpackaged version", Visual Studio put the app on the phone.
+echo Then only Visual Studio can update it: choose Release, ARM and Device there, then Build, Deploy Solution.
+echo.
+echo Otherwise uninstall the app on the phone, then run this again. That deletes its data, such as being signed in.
 goto stop
 
 :stop

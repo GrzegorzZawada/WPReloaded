@@ -1,17 +1,10 @@
-// Runs before YouTube's own scripts on every page.
+// Fixes for the phone's web engine. Runs before YouTube's own scripts on every page.
 // YouTube serves the version it made for old iPhones. This fills the gaps between that iPhone's browser and
 // Edge 15, the web engine of Windows 10 Mobile. Each part checks first, so a feature the engine has is left alone.
 (function () {
   'use strict';
-  if (window.wprFixes) return;
-
-  // ---- New or old. The engine keeps every page the app has written, and on Back or a reload it runs that copy again,
-  // however much has changed since then. The storage remembers which copies have run, so the app can replace an old one.
-  window.wprFixes = 'new';
-  try {
-    if (sessionStorage.getItem('wpr-%COPY%')) window.wprFixes = 'old';
-    sessionStorage.setItem('wpr-%COPY%', '1');
-  } catch (e) { }
+  if (window.wprPhone) return;
+  window.wprPhone = true;
 
   var slice = Array.prototype.slice;
   function add(target, name, value) {
@@ -19,14 +12,6 @@
   }
   function addGetter(target, name, get, set) {
     if (target && !(name in target)) Object.defineProperty(target, name, { get: get, set: set, configurable: true, enumerable: true });
-  }
-
-  // ---- The browser name. The page was requested under this name, and its scripts must see the same one.
-  var browserName = '%BROWSER%';
-  if (navigator.userAgent !== browserName) {
-    [['userAgent', browserName], ['appVersion', browserName.replace('Mozilla/', '')]].forEach(function (p) {
-      Object.defineProperty(Navigator.prototype, p[0], { get: function () { return p[1]; }, configurable: true, enumerable: true });
-    });
   }
 
   // ---- The encoding. A page written by the app would otherwise count as Western European, which spoils other letters in links.
@@ -394,34 +379,5 @@
   HTMLMediaElement.prototype.play = function () {
     var answer = nativePlay.apply(this, arguments);
     return answer && answer.then ? answer : Promise.resolve();
-  };
-
-  // ---- What the app asks a page
-  var errors = [];
-  window.addEventListener('error', function (event) {
-    if (event.message && errors.length < 5) errors.push(event.message + ' (' + String(event.filename).split('/').pop().slice(-30) + ':' + event.lineno + ')');
-  });
-  function videos() { return slice.call(document.querySelectorAll('video')); }
-  window.wprState = function () {
-    // YouTube marks its page as loading until its scripts have taken over.
-    if (!document.body || /(^|\s)loading(\s|$)/.test(document.body.className)) return 'loading';
-    return videos().some(function (v) { return !v.paused && !v.ended; }) ? 'playing' : 'ready';
-  };
-  window.wprErrors = function () { return errors.join('\n'); };
-  // Back closes menus and the search box, which have an entry of their own in the history, such as #bottom-sheet.
-  // Panels, such as the comments and a video's description, don't have one.
-  window.wprClosePanel = function () {
-    if (location.hash || !document.body.hasAttribute('engagement-panel-open')) return false;
-    var button = document.querySelector('ytm-engagement-panel .close-button button, ytm-engagement-panel .ytWebScrimHiddenButton');
-    if (button) button.click();
-    return !!button;
-  };
-  window.wprIsWide = function () {
-    var full = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
-    var v = full && full.tagName !== 'VIDEO' ? full.querySelector('video') : full;
-    return !!v && v.videoWidth > v.videoHeight;
-  };
-  window.wprLeaveFullScreen = function () {
-    (document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen).call(document);
   };
 })();

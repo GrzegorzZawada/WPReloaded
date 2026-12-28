@@ -5,6 +5,9 @@ Install or update from this PC (no debugging)
      Settings > Update & security > For developers > Developer mode.
   2. Connect the phone by USB and unlock it.
   3. Double-click Install.cmd and wait for "Done".
+  If Visual Studio put the app on the phone, Install.cmd can't update it.
+  Use Visual Studio then: choose Release, ARM and Device, keep the phone
+  unlocked, and choose Build > Deploy Solution.
 
 Make a new version in Visual Studio 2017
   1. Open Package.appxmanifest, go to the Packaging tab and raise the Version.

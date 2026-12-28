@@ -38,5 +38,22 @@
                 Margin="0,8,0,0" />
             <Button Content="Try again" Click="OnTryAgain" Margin="0,16,0,0" />
         </StackPanel>
+
+        <!-- Says what went wrong while the page itself is fine to use, such as sound that stopped off the screen. -->
+        <StackPanel
+            x:Name="Notice"
+            Visibility="Collapsed"
+            VerticalAlignment="Bottom"
+            Padding="16"
+            Background="{ThemeResource SystemControlBackgroundChromeMediumBrush}">
+            <TextBlock x:Name="NoticeText" TextWrapping="Wrap" />
+            <TextBlock
+                x:Name="NoticeDetails"
+                Style="{ThemeResource CaptionTextBlockStyle}"
+                Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}"
+                IsTextSelectionEnabled="True"
+                Margin="0,8,0,0" />
+            <Button Content="Close" Click="OnCloseNotice" Margin="0,16,0,0" />
+        </StackPanel>
     </Grid>
 </Page>
