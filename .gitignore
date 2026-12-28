@@ -1,0 +1,18 @@
+# Build output
+bin/
+obj/
+AppPackages/
+BundleArtifacts/
+.vs/
+*.user
+*.suo
+
+# Packages. A Release ARM build puts them in Lumia950XL-Installer.
+*.appx
+*.appxbundle
+*.appxsym
+*.appxupload
+
+# The signing key. Anyone who has it can sign an update to the app, so it must stay private.
+*.pfx
+*.cer

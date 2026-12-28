@@ -1,0 +1,10 @@
+﻿<!--
+    Runtime directives for .NET Native, which compiles the Release builds.
+    Documented at https://go.microsoft.com/fwlink/?LinkID=391919
+-->
+<Directives xmlns="http://schemas.microsoft.com/netfx/2013/01/metadata">
+  <Application>
+    <!-- "*Application*" is a keyword, not a wildcard: it means every assembly in the app package. -->
+    <Assembly Name="*Application*" Dynamic="Required All" />
+  </Application>
+</Directives>
