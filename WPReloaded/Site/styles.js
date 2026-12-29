@@ -52,14 +52,15 @@
     return out;
   }
 
+  var newer = /gap\s*:|inset\s*:|-inline|-block|object-fit|mask-composite|t-content|x-content/; // in every rule that needs a translation
   function translateSheet(css) {
-    if (!/gap\s*:|inset\s*:|-inline|-block|object-fit|mask-composite|t-content|x-content/.test(css)) return '';
+    if (!newer.test(css)) return '';
     var blocks = [], result = '', re = /([^{}]*)([{}])/g, m;
     css = css.replace(/\/\*[\s\S]*?\*\//g, '');
     while ((m = re.exec(css))) {
       if (m[2] === '{') { blocks.push(m[1].slice(m[1].lastIndexOf(';') + 1).trim()); continue; }
       var selector = blocks.pop();
-      if (!selector || selector.charAt(0) === '@' || blocks.some(function (b) { return !/^@(media|supports)/.test(b); })) continue;
+      if (!newer.test(m[1]) || !selector || selector.charAt(0) === '@' || blocks.some(function (b) { return !/^@(media|supports)/.test(b); })) continue;
       translate(m[1]).forEach(function (rule) {
         var text = selector.split(',').map(function (s) { return s.trim() + rule[0]; }).join(',') + '{' + rule[1] + '}';
         result += blocks.reduceRight(function (inner, b) { return b + '{' + inner + '}'; }, text);

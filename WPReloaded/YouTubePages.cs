@@ -25,6 +25,10 @@ namespace WPReloaded
 
         public static readonly Uri Home = new Uri("https://m.youtube.com/");
 
+        // What brings YouTube's player on the pages of videos. speed.js can do that in far less time. If it can't, this stays as it was.
+        private static readonly Regex PlayerScript = new Regex("<script src=\"(/s/player/[^\"']+/base\\.js)\"");
+        private const string FasterPlayer = "<script>window.wprPlayer && wprPlayer('$1') || document.write('<script src=\"$1\"><\\/script>')</script><script type=\"text/plain\"";
+
         /// <summary>Script that defines wprShow(address, html), which turns the current page into another one.</summary>
         public const string ShowScript =
             "window.wprShow = function (address, html) {" +
@@ -136,6 +140,7 @@ namespace WPReloaded
 
         private string AddFixes(string html)
         {
+            html = PlayerScript.Replace(html, FasterPlayer);
             var head = html.IndexOf("<head", StringComparison.OrdinalIgnoreCase);
             var end = head < 0 ? -1 : html.IndexOf('>', head);
             var fixes = _fixes.Replace("%COPY%", Guid.NewGuid().ToString("N"));

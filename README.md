@@ -72,7 +72,7 @@ YouTube turns Windows phones away, but it still serves its full mobile site to o
   <img src="docs/how-it-works.png" alt="WPReloaded on your phone asks YouTube for the page like an older iPhone, gets the full mobile site, adds small fixes for the Edge 15 engine, and shows YouTube on your screen.">
 </p>
 
-Everything happens on the phone, in about 1,500 lines of C#, JavaScript and CSS. [`YouTubePages.cs`](WPReloaded/YouTubePages.cs) gets the pages, [`Site`](WPReloaded/Site) holds the fixes, and [`BackgroundPlayback.cs`](WPReloaded/BackgroundPlayback.cs) keeps the music going.
+Everything happens on the phone, in about 2,000 lines of C#, JavaScript and CSS. [`YouTubePages.cs`](WPReloaded/YouTubePages.cs) gets the pages, [`Site`](WPReloaded/Site) holds the fixes, and [`BackgroundPlayback.cs`](WPReloaded/BackgroundPlayback.cs) keeps the music going.
 
 ## Put it on your phone
 

@@ -132,6 +132,7 @@
     <Content Include="Site\phone.css" />
     <Content Include="Site\phone.js" />
     <Content Include="Site\pull.js" />
+    <Content Include="Site\speed.js" />
     <Content Include="Site\styles.js" />
   </ItemGroup>
   <ItemGroup>

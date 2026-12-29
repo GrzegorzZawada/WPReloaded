@@ -7,6 +7,9 @@
    same movement for scrolling, they wouldn't get it. */
 html[page-shorts], body.page-shorts, yt-progress-bar { touch-action: none; }
 
+/* Endless animations that are out of view. speed.js marks them. */
+[wpr-still], [wpr-still]::before, [wpr-still]::after { animation-play-state: paused !important; }
+
 /* What comes down when a page is pulled down to load it again. */
 .wpr-pull {
   position: fixed; z-index: 2147483647; top: -52px; left: 50%; width: 44px; height: 44px; margin-left: -22px;

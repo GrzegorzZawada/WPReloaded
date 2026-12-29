@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Windows.ApplicationModel;
 using Windows.Data.Json;
@@ -58,6 +59,8 @@ namespace WPReloaded
         private bool _screenStaysOn;
 
         private YouTubePages _pages;
+        private Uri _nextAddress;
+        private Task<YouTubePage> _next; // the page that takes the small one's place, if it has been asked for already
         private bool _arrived; // whether the page being loaded has come
         private DateTime _shownAt;
         private Uri _retry; // what "Try again" opens
@@ -81,8 +84,8 @@ namespace WPReloaded
             // Read before anything is waited for, because the app arriving on the screen clears it.
             var record = ApplicationData.Current.LocalSettings.Values[RecordName] as string;
             if (record != null) _recordedAt = DateTime.Now;
-            var scripts = new[] { await ReadSiteFileAsync("app.js"), await ReadSiteFileAsync("pull.js"), await ReadSiteFileAsync("phone.js"), await ReadSiteFileAsync("styles.js") };
-            _pages = new YouTubePages(new HttpBaseProtocolFilter { AllowUI = false }, scripts, await ReadSiteFileAsync("phone.css"));
+            var files = await Task.WhenAll(new[] { "app.js", "pull.js", "speed.js", "phone.js", "styles.js", "phone.css" }.Select(ReadSiteFileAsync));
+            _pages = new YouTubePages(new HttpBaseProtocolFilter { AllowUI = false }, files.Take(files.Length - 1).ToArray(), files.Last());
             Open(YouTubePages.Home);
             _check.Start();
             if (record != null && !(e.Parameter is bool && (bool)e.Parameter)) ShowStopped("Windows closed the app. " + record);
@@ -113,6 +116,12 @@ namespace WPReloaded
             {
                 args.Cancel = true;
                 OpenElsewhere(args.Uri);
+            }
+            else if (YouTubePages.IsSmallPage(args.Uri))
+            {
+                // Both pages come at the same time, which is faster than one after the other.
+                _nextAddress = YouTubePages.WantedPage(args.Uri);
+                _next = _pages.GetAsync(_nextAddress);
             }
         }
 
@@ -163,7 +172,10 @@ namespace WPReloaded
             YouTubePage page;
             try
             {
-                page = await _pages.GetAsync(address);
+                var next = address == _nextAddress ? _next : _pages.GetAsync(address);
+                _nextAddress = null;
+                _next = null;
+                page = await next;
             }
             catch (Exception ex)
             {
