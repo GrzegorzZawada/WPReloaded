@@ -11,6 +11,7 @@ using Windows.UI.Core;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Navigation;
 using Windows.Web;
 using Windows.Web.Http.Filters;
@@ -115,6 +116,13 @@ namespace WPReloaded
             }
         }
 
+        private void OnContentLoading(WebView sender, WebViewContentLoadingEventArgs args)
+        {
+            // YouTube also sends visitors here by itself, for example after they have signed in. The cover doesn't go up any
+            // earlier, because nothing tells the app if someone goes back before the small page has come.
+            if (YouTubePages.IsSmallPage(args.Uri)) ShowWaiting();
+        }
+
         private async void OnDomContentLoaded(WebView sender, WebViewDOMContentLoadedEventArgs args)
         {
             _arrived = true;
@@ -123,7 +131,6 @@ namespace WPReloaded
                 var fixes = await RunAsync("String(window.wprFixes)");
                 if (fixes != "new" && YouTubePages.IsSmallPage(args.Uri))
                 {
-                    ShowWaiting();
                     await ReplaceAsync(args.Uri);
                     return;
                 }
@@ -147,6 +154,11 @@ namespace WPReloaded
         /// <summary>Gets the page that the small one stands in for, and puts it in its place.</summary>
         private async Task ReplaceAsync(Uri smallPage)
         {
+            // The web view goes on showing the small page until it has drawn the other one, which can take a phone some
+            // seconds. Empty and in the color of the cover, it looks as if the cover were still there.
+            var color = ((SolidColorBrush)Cover.Background).Color;
+            await RunAsync(string.Format("document.documentElement.innerHTML = '<body style=\"background:#{0:x2}{1:x2}{2:x2}\">'", color.R, color.G, color.B));
+
             var address = YouTubePages.WantedPage(smallPage);
             YouTubePage page;
             try
@@ -170,7 +182,7 @@ namespace WPReloaded
             {
                 await Browser.InvokeScriptAsync("eval", new[] { YouTubePages.ShowScript });
                 await Browser.InvokeScriptAsync("wprShow", new[] { page.Address.AbsoluteUri, page.Html });
-                ShowPage();
+                ShowPage(false);
             }
             catch (Exception ex)
             {
@@ -272,7 +284,11 @@ namespace WPReloaded
             await KeepSoundAsync(now);
 
             if (Cover.Visibility == Visibility.Visible) return;
-            if (state != "loading") Problem.Visibility = Visibility.Collapsed;
+            if (state != "loading")
+            {
+                Problem.Visibility = Visibility.Collapsed;
+                Ring.IsActive = false;
+            }
             else if (DateTime.Now - _shownAt > Patience) ShowProblem(NotStarting, await RunAsync("wprErrors()"), Browser.Source);
         }
 
@@ -443,10 +459,11 @@ namespace WPReloaded
             Problem.Visibility = Visibility.Collapsed;
         }
 
-        private void ShowPage()
+        /// <param name="isComplete">False if there may be nothing to see yet. The ring goes on then.</param>
+        private void ShowPage(bool isComplete = true)
         {
             Cover.Visibility = Visibility.Collapsed;
-            Ring.IsActive = false;
+            Ring.IsActive = !isComplete;
             Problem.Visibility = Visibility.Collapsed;
             _shownAt = DateTime.Now;
         }

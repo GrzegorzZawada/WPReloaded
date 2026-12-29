@@ -12,6 +12,7 @@
         <WebView
             x:Name="Browser"
             NavigationStarting="OnNavigationStarting"
+            ContentLoading="OnContentLoading"
             DOMContentLoaded="OnDomContentLoaded"
             NavigationCompleted="OnNavigationCompleted"
             NewWindowRequested="OnNewWindowRequested"
@@ -19,9 +20,8 @@
             ContainsFullScreenElementChanged="OnFullScreenChanged" />
 
         <!-- Hides the web view until it has a page worth showing. -->
-        <Grid x:Name="Cover" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
-            <ProgressRing x:Name="Ring" Width="48" Height="48" IsActive="True" />
-        </Grid>
+        <Grid x:Name="Cover" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
+        <ProgressRing x:Name="Ring" Width="48" Height="48" IsActive="True" IsHitTestVisible="False" />
 
         <StackPanel
             x:Name="Problem"
