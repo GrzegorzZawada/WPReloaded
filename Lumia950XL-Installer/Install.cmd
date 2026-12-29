@@ -66,11 +66,14 @@ exit /b 0
 
 :no_package
 echo There is no WPReloaded_VERSION_ARM.appx in this folder.
-echo Rebuild the solution in Visual Studio as Release ARM, then run this again.
+echo   - If you downloaded WPReloaded, unpack the whole ZIP file first and run Install.cmd from the unpacked folder.
+echo   - If you have the source code, rebuild the solution in Visual Studio as Release ARM.
 goto stop
 
 :no_tool
-echo WinAppDeployCmd.exe was not found. Install the Windows 10 SDK, then run this again.
+echo WinAppDeployCmd.exe was not found. It comes with the Windows 10 SDK, which is free. Install version 10.0.15063 from
+echo   https://developer.microsoft.com/windows/downloads/sdk-archive/
+echo then run this again. To do without it, see "Install from the phone" in README.txt.
 goto stop
 
 :no_phone

@@ -9,6 +9,10 @@
   <img src="https://img.shields.io/badge/package-under_1_MB-12305C" alt="Package under 1 MB">
 </p>
 
+<p align="center">
+  <a href="https://github.com/GrzegorzZawada/WPReloaded/releases/latest/download/WPReloaded.zip"><img src="docs/download.png" width="300" alt="Download WPReloaded for Windows 10 Mobile"></a>
+</p>
+
 Open YouTube in the browser of a Windows phone, and it tells you that your browser is out of date. **WPReloaded opens the real thing instead**: YouTube's full mobile site, running on the phone itself, with music that keeps playing after you lock the screen.
 
 Your Lumia still has a great screen and a great camera. Now it has YouTube again, too.
@@ -72,15 +76,22 @@ Everything happens on the phone, in about 1,500 lines of C#, JavaScript and CSS.
 
 ## Put it on your phone
 
-You need a phone with **Windows 10 Mobile build 15063 or later**, a USB cable, and a PC with **Visual Studio 2017**, its *Universal Windows Platform development* workload and the **Windows 10 SDK 10.0.15063**.
+You need a phone with **Windows 10 Mobile build 15063 or later**, a PC and a USB cable.
+
+1. **[Download WPReloaded.zip](https://github.com/GrzegorzZawada/WPReloaded/releases/latest/download/WPReloaded.zip)** and unpack all of it.
+2. **Get the installing tool.** It comes with Microsoft's free [Windows 10 SDK](https://developer.microsoft.com/windows/downloads/sdk-archive/), version 10.0.15063. Skip this if you already have it.
+3. **Prepare the phone.** Turn on Developer mode under *Settings* > *Update & security* > *For developers*, connect the phone by USB and unlock it.
+4. **Install it.** Double-click `Install.cmd` in the unpacked folder and wait for "Done".
+
+**Don't want the SDK?** Copy the unpacked folder to the phone, open it there in File Explorer and tap the WPReloaded file. The [README](Lumia950XL-Installer/README.txt) in the ZIP has the details, and also covers updates and removing the app.
+
+### Or build it yourself
+
+You need **Visual Studio 2017** with its *Universal Windows Platform development* workload and the **Windows 10 SDK 10.0.15063**.
 
 1. **Get the code** and open `WPReloaded.sln`.
 2. **Make your own signing certificate**, because mine isn't in the repository. Open `Package.appxmanifest`, go to *Packaging* > *Choose Certificate* > *Configure Certificate*, and create a test certificate.
-3. **Build it.** Choose *Release* and *ARM* in the toolbar, then *Build* > *Rebuild Solution*. The finished package lands in the `Lumia950XL-Installer` folder.
-4. **Prepare the phone.** Turn on Developer mode under *Settings* > *Update & security* > *For developers*, connect the phone by USB and unlock it.
-5. **Install it.** Double-click `Install.cmd` in `Lumia950XL-Installer` and wait for "Done".
-
-The installer's [README](Lumia950XL-Installer/README.txt) covers updates, installing without a PC connection and removing the app.
+3. **Build it.** Choose *Release* and *ARM* in the toolbar, then *Build* > *Rebuild Solution*. The finished package lands in the `Lumia950XL-Installer` folder, ready for `Install.cmd`.
 
 ## Good to know
 
