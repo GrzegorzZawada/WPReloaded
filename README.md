@@ -64,12 +64,9 @@ And the small things that make it feel at home on the phone:
 
 YouTube turns Windows phones away, but it still serves its full mobile site to older iPhones. WPReloaded asks for that version, adds what the phone's Edge 15 engine is missing, and shows the page under YouTube's own address.
 
-```mermaid
-flowchart LR
-    A["WPReloaded<br>on your phone"] -->|"asks like an<br>older iPhone"| B["YouTube"]
-    B -->|"full mobile site"| C["Fixes for<br>the Edge 15 engine"]
-    C --> D["YouTube<br>on your screen"]
-```
+<p align="center">
+  <img src="docs/how-it-works.png" alt="WPReloaded on your phone asks YouTube for the page like an older iPhone, gets the full mobile site, adds small fixes for the Edge 15 engine, and shows YouTube on your screen.">
+</p>
 
 Everything happens on the phone, in about 1,500 lines of C#, JavaScript and CSS. [`YouTubePages.cs`](WPReloaded/YouTubePages.cs) gets the pages, [`Site`](WPReloaded/Site) holds the fixes, and [`BackgroundPlayback.cs`](WPReloaded/BackgroundPlayback.cs) keeps the music going.
 
