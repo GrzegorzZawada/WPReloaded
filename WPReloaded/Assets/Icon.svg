@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- The app's icon. The PNG files in this folder are drawn from it. -->
+  <rect width="100" height="100" fill="#FBEFD9"/>
+  <path d="M82.7 55.6A33 33 0 1 1 70.3 25" fill="none" stroke="#D9601A" stroke-width="7"/>
+  <path d="M64 31.5L75.7 16.5L81 34Z" fill="#D9601A"/>
+  <circle cx="50" cy="51" r="20.5" fill="#12305C"/>
+  <g fill="#FBEFD9">
+    <circle cx="50" cy="39.4" r="4.5"/>
+    <circle cx="61" cy="47.4" r="4.5"/>
+    <circle cx="56.8" cy="60.4" r="4.5"/>
+    <circle cx="43.2" cy="60.4" r="4.5"/>
+    <circle cx="39" cy="47.4" r="4.5"/>
+    <circle cx="50" cy="51" r="2.6"/>
+  </g>
+</svg>
