@@ -4,6 +4,18 @@
   'use strict';
   if (window.wprFixes) return;
 
+  // ---- The address. In a page that the app has written, the phone's engine adds YouTube's moves to the history but leaves
+  // the address as it is. YouTube goes by the address, so on Back it would stay where it is. A jump within the page ends this.
+  try {
+    var address = location.href, state = history.state;
+    history.replaceState(state, '', '#wpr');
+    if (location.hash !== '#wpr') {
+      window.addEventListener('hashchange', function (event) { if (/#wpr$/.test(event.newURL)) event.stopImmediatePropagation(); }, true);
+      location.replace('#wpr');
+    }
+    history.replaceState(state, '', address);
+  } catch (e) { }
+
   // ---- New or old. The engine keeps every page the app has written, and on Back or a reload it runs that copy again,
   // however much has changed since then. The storage remembers which copies have run, so the app can replace an old one.
   window.wprFixes = 'new';

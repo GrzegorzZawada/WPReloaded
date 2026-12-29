@@ -6,3 +6,15 @@
 /* YouTube's scripts do the swiping between Shorts and the dragging of the time bar themselves. If the engine took the
    same movement for scrolling, they wouldn't get it. */
 html[page-shorts], body.page-shorts, yt-progress-bar { touch-action: none; }
+
+/* What comes down when a page is pulled down to load it again. */
+.wpr-pull {
+  position: fixed; z-index: 2147483647; top: -52px; left: 50%; width: 44px; height: 44px; margin-left: -22px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .4); pointer-events: none;
+}
+.wpr-pull svg { display: block; width: 26px; height: 26px; margin: 9px; fill: none; stroke: #12305c; stroke-width: 2.5; }
+.wpr-pull path + path { fill: #12305c; stroke: none; }
+.wpr-ready svg { stroke: #d9601a; }
+.wpr-ready path + path { fill: #d9601a; }
+.wpr-turning svg { animation: wpr-turn 1s linear infinite; }
+@keyframes wpr-turn { to { transform: rotate(630deg); } }

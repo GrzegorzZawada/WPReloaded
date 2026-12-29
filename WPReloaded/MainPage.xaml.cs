@@ -81,7 +81,7 @@ namespace WPReloaded
             // Read before anything is waited for, because the app arriving on the screen clears it.
             var record = ApplicationData.Current.LocalSettings.Values[RecordName] as string;
             if (record != null) _recordedAt = DateTime.Now;
-            var scripts = new[] { await ReadSiteFileAsync("app.js"), await ReadSiteFileAsync("phone.js"), await ReadSiteFileAsync("styles.js") };
+            var scripts = new[] { await ReadSiteFileAsync("app.js"), await ReadSiteFileAsync("pull.js"), await ReadSiteFileAsync("phone.js"), await ReadSiteFileAsync("styles.js") };
             _pages = new YouTubePages(new HttpBaseProtocolFilter { AllowUI = false }, scripts, await ReadSiteFileAsync("phone.css"));
             Open(YouTubePages.Home);
             _check.Start();
