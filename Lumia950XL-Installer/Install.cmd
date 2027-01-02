@@ -9,10 +9,11 @@ set "PHONE=127.0.0.1"
 set "APP_ID=d8631b7e-9a9d-49d3-b97c-2c2ba9195c4b"
 
 rem A Release ARM build in Visual Studio puts WPReloaded_<version>_ARM.appx in this folder.
-set "PACKAGE="
-for %%F in ("%~dp0WPReloaded_*_ARM.appx") do set "PACKAGE=%%~fF"
-if not defined PACKAGE goto no_package
-for %%F in ("%PACKAGE%") do for /f "tokens=2 delims=_" %%V in ("%%~nF") do set "VERSION=%%V"
+rem Unpacking a new ZIP over an old one leaves several here, so take the highest version.
+set "VERSION="
+for %%F in ("%~dp0WPReloaded_*_ARM.appx") do for /f "tokens=2 delims=_" %%V in ("%%~nF") do call :keep_higher %%V
+if not defined VERSION goto no_package
+set "PACKAGE=%~dp0WPReloaded_%VERSION%_ARM.appx"
 
 set "DEPS="
 for %%F in ("%~dp0Dependencies\*.appx") do call set DEPS=%%DEPS%% "%%~fF"
@@ -96,6 +97,21 @@ goto stop
 echo.
 pause
 exit /b 1
+
+rem Sets VERSION to the given version if that is higher. Compares number by number,
+rem because in the order of the names 1.0.10.0 comes before 1.0.9.0.
+:keep_higher
+if not defined VERSION set "VERSION=%1"
+for /f "tokens=1-8 delims=." %%A in ("%1.%VERSION%") do (
+    if %%A lss %%E exit /b
+    if %%A gtr %%E set "VERSION=%1" & exit /b
+    if %%B lss %%F exit /b
+    if %%B gtr %%F set "VERSION=%1" & exit /b
+    if %%C lss %%G exit /b
+    if %%C gtr %%G set "VERSION=%1" & exit /b
+    if %%D gtr %%H set "VERSION=%1"
+)
+exit /b
 
 rem Sets INSTALLED to the version on the phone, or clears it if the app is not there.
 :read_installed_version
